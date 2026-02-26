@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Database Systems Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #e8c547;
+    --accent2: #5b8dee;
+    --correct: #3ecf8e;
+    --wrong: #f25f5c;
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --answer-bg: #1a1a28;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(91,141,238,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,141,238,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 60px;
+    padding: 50px 40px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: linear-gradient(135deg, #111118 0%, #16161f 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,197,71,0.08) 0%, transparent 70%);
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: -40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(91,141,238,0.08) 0%, transparent 70%);
+  }
+  header .tag {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(232,197,71,0.3);
+    padding: 4px 14px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #fff 0%, #aab4c8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 14px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* Scoreboard */
+  #scoreboard {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+  .score-card {
+    flex: 1;
+    min-width: 120px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px 20px;
+    text-align: center;
+  }
+  .score-card .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .score-card .label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .score-card.total .num { color: var(--accent2); }
+  .score-card.correct .num { color: var(--correct); }
+  .score-card.wrong .num { color: var(--wrong); }
+  .score-card.remain .num { color: var(--muted); }
+
+  /* Section header */
+  .section-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+    margin-top: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title span {
+    color: var(--muted);
+    font-size: 10px;
+  }
+
+  /* Question card */
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .q-card.answered-correct { border-color: rgba(62,207,142,0.4); }
+  .q-card.answered-wrong { border-color: rgba(242,95,92,0.4); }
+
+  .q-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px 16px;
+  }
+  .q-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(232,197,71,0.1);
+    border: 1px solid rgba(232,197,71,0.2);
+    border-radius: 2px;
+    padding: 2px 8px;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .q-text {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--text);
+    flex: 1;
+  }
+
+  /* Answer reveal (hidden until answered) */
+  .answer-reveal {
+    margin: 0 24px 16px;
+    background: var(--answer-bg);
+    border: 1px solid rgba(232,197,71,0.2);
+    border-radius: 3px;
+    padding: 8px 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+  .answer-reveal.visible {
+    display: flex;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .answer-reveal .ans-label {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .answer-reveal .ans-val {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .answer-reveal .ans-text {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  /* Options */
+  .options {
+    padding: 0 24px 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 600px) {
+    .options { grid-template-columns: 1fr; }
+  }
+  .option-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 10px 16px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.15s;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent2);
+    background: rgba(91,141,238,0.08);
+    transform: translateX(2px);
+  }
+  .option-btn .opt-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--border);
+    border-radius: 2px;
+    padding: 1px 6px;
+    min-width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .option-btn:disabled { cursor: default; }
+
+  /* States after answering */
+  .option-btn.correct-answer {
+    background: rgba(62,207,142,0.1);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+  .option-btn.correct-answer .opt-key {
+    background: var(--correct);
+    color: #000;
+  }
+  .option-btn.wrong-chosen {
+    background: rgba(242,95,92,0.1);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .option-btn.wrong-chosen .opt-key {
+    background: var(--wrong);
+    color: #fff;
+  }
+  .option-btn.dimmed {
+    opacity: 0.35;
+  }
+
+  /* Feedback */
+  .feedback {
+    margin: 0 24px 16px;
+    padding: 8px 14px;
+    border-radius: 3px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    display: none;
+  }
+  .feedback.correct-fb {
+    background: rgba(62,207,142,0.1);
+    border: 1px solid rgba(62,207,142,0.3);
+    color: var(--correct);
+    display: flex;
+  }
+  .feedback.wrong-fb {
+    background: rgba(242,95,92,0.1);
+    border: 1px solid rgba(242,95,92,0.3);
+    color: var(--wrong);
+    display: flex;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px 20px;
+    margin-bottom: 40px;
+  }
+  .progress-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+
+  /* Reset button */
+  .reset-btn {
+    display: block;
+    margin: 48px auto 0;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px 32px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover {
+    background: var(--accent);
+    color: #000;
+  }
+
+  /* Animate in */
+  .q-card {
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header>
+    <div class="tag">CSC · Database Systems</div>
+    <h1>MCQ Examination<br>Practice Quiz</h1>
+    <p>Relational Model &nbsp;·&nbsp; E-R Model &nbsp;·&nbsp; Database Architectures</p>
+    <p style="margin-top:16px; font-size:13px; color: var(--accent); font-family:'IBM Plex Mono',monospace; letter-spacing:1px;">Prepared for &nbsp;·&nbsp; Bright Abradu</p>
+  </header>
+
+  <div id="scoreboard">
+    <div class="score-card total"><div class="num" id="s-total">84</div><div class="label">Total Questions</div></div>
+    <div class="score-card correct"><div class="num" id="s-correct">0</div><div class="label">Correct</div></div>
+    <div class="score-card wrong"><div class="num" id="s-wrong">0</div><div class="label">Wrong</div></div>
+    <div class="score-card remain"><div class="num" id="s-remain">84</div><div class="label">Remaining</div></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Progress</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+  </div>
+
+  <div id="quiz-container"></div>
+
+  <button class="reset-btn" onclick="resetQuiz()">↺ &nbsp; Reset All Answers</button>
+
+</div>
+
+<script>
+const questions = [
+  // PART A: RELATIONAL MODEL
+  { section: "Part A — Relational Model", num: 1, q: "A relation in the relational model is represented as a:", opts: ["File","Table","Program","Tree"], ans: "B" },
+  { num: 2, q: "A row in a relation is called a:", opts: ["Attribute","Tuple","Domain","Schema"], ans: "B" },
+  { num: 3, q: "A column in a relation is called a:", opts: ["Tuple","Attribute","Instance","Key"], ans: "B" },
+  { num: 4, q: "A relation schema describes the:", opts: ["Data values","Structure of the relation","Queries","Index"], ans: "B" },
+  { num: 5, q: "The current content of a relation is known as:", opts: ["Schema","Domain","Instance","Key"], ans: "C" },
+  { num: 6, q: "In a relation, tuples are:", opts: ["Ordered","Sorted","Unordered","Indexed"], ans: "C" },
+  { num: 7, q: "A database consists of:", opts: ["One table","Multiple relations","One attribute","One tuple"], ans: "B" },
+  { num: 8, q: "A superkey:", opts: ["May not be unique","Identifies tuples uniquely","Is always minimal","Is foreign key"], ans: "B" },
+  { num: 9, q: "A candidate key is a:", opts: ["Foreign key","Minimal superkey","Composite key only","Secondary key"], ans: "B" },
+  { num: 10, q: "One candidate key is selected as the:", opts: ["Alternate key","Primary key","Foreign key","Composite key"], ans: "B" },
+  { num: 11, q: "A foreign key ensures:", opts: ["Uniqueness","Redundancy","Referential integrity","Sorting"], ans: "C" },
+  { num: 12, q: "Relational algebra is:", opts: ["Declarative","Procedural","Network model","Object model"], ans: "B" },
+  { num: 13, q: "The selection operator is represented by:", opts: ["Π","σ","∪","−"], ans: "B" },
+  { num: 14, q: "The projection operator is represented by:", opts: ["σ","Π","×","∩"], ans: "B" },
+  { num: 15, q: "Cartesian product is represented by:", opts: ["∪","−","×","σ"], ans: "C" },
+  { num: 16, q: "Union requires relations to have:", opts: ["Same schema","Same tuples","Same key","Same name"], ans: "A" },
+  { num: 17, q: "r − s represents:", opts: ["Union","Difference","Join","Intersection"], ans: "B" },
+  { num: 18, q: "Intersection returns tuples that are:", opts: ["Different","Common to both relations","Joined","Sorted"], ans: "B" },
+  { num: 19, q: "Natural join is based on:", opts: ["All attributes","Common attributes","Primary key only","Foreign key only"], ans: "B" },
+  { num: 20, q: "Normalization helps to:", opts: ["Increase redundancy","Reduce redundancy","Delete tables","Create keys"], ans: "B" },
+  { num: 21, q: "A domain defines:", opts: ["Table","Allowed attribute values","Query","Schema"], ans: "B" },
+  { num: 22, q: "A tuple is represented by a:", opts: ["Column","Row","Table","Schema"], ans: "B" },
+  { num: 23, q: "{ID, Name} can be a superkey if it:", opts: ["Uniquely identifies tuple","Is minimal","Is foreign key","Is null"], ans: "A" },
+  { num: 24, q: "A candidate key must be:", opts: ["Unique and minimal","Only unique","Only minimal","Foreign"], ans: "A" },
+  { num: 25, q: "Projection removes:", opts: ["Rows","Columns","Keys","Tables"], ans: "B" },
+  { num: 26, q: "Selection removes:", opts: ["Columns","Rows","Domains","Schemas"], ans: "B" },
+  { num: 27, q: "The result of Cartesian product contains:", opts: ["Fewer tuples","Sum of tuples","Product of tuples","Intersection"], ans: "C" },
+  { num: 28, q: "A relation is formally a subset of:", opts: ["D1 + D2","D1 × D2 × … × Dn","D1 − D2","Union"], ans: "B" },
+  { num: 29, q: "Schema refers to:", opts: ["Data at present","Table structure","Query","Domain"], ans: "B" },
+  { num: 30, q: "Instance refers to:", opts: ["Table definition","Current table values","Key","Domain"], ans: "B" },
+
+  // PART B: E-R MODEL
+  { section: "Part B — Entity-Relationship Model", num: 31, q: "An entity is:", opts: ["A relationship","Distinguishable object","Attribute","Domain"], ans: "B" },
+  { num: 32, q: "An entity set is:", opts: ["One entity","Collection of similar entities","One attribute","One tuple"], ans: "B" },
+  { num: 33, q: "A relationship is:", opts: ["Attribute","Association among entities","Schema","Domain"], ans: "B" },
+  { num: 34, q: "Most relationship sets are:", opts: ["Unary","Binary","Ternary","Quaternary"], ans: "B" },
+  { num: 35, q: "A ternary relationship involves:", opts: ["1 entity","2 entities","3 entities","4 entities"], ans: "C" },
+  { num: 36, q: "Domain means:", opts: ["Table","Permitted values","Key","Schema"], ans: "B" },
+  { num: 37, q: "Composite attribute can be:", opts: ["Divided","Not divided","Key","Null"], ans: "A" },
+  { num: 38, q: "Multivalued attribute example:", opts: ["Name","Salary","Phone numbers","Age"], ans: "C" },
+  { num: 39, q: "Derived attribute is:", opts: ["Stored","Computed","Key","Multivalued"], ans: "B" },
+  { num: 40, q: "Mapping cardinality defines:", opts: ["Attribute type","Number of related entities","Domain","Key"], ans: "B" },
+  { num: 41, q: "One-to-one means:", opts: ["One entity relates to at most one","One to many","Many to one","Many to many"], ans: "A" },
+  { num: 42, q: "One-to-many means:", opts: ["One entity relates to many","Many relate to one only","One to one","Many to many"], ans: "A" },
+  { num: 43, q: "Many-to-many means:", opts: ["One relates to one","Many relate to many","One to many","Many to one"], ans: "B" },
+  { num: 44, q: "Total participation means:", opts: ["Some entities participate","All entities participate","No entity participates","Optional"], ans: "B" },
+  { num: 45, q: "Partial participation means:", opts: ["All participate","Some may not participate","None participate","Mandatory"], ans: "B" },
+  { num: 46, q: "Weak entity set:", opts: ["Has primary key","No primary key","Always strong","Has composite key only"], ans: "B" },
+  { num: 47, q: "Weak entity depends on:", opts: ["Relationship only","Strong entity","Domain","Schema"], ans: "B" },
+  { num: 48, q: "Discriminator is:", opts: ["Primary key of strong entity","Partial key of weak entity","Foreign key","Composite attribute"], ans: "B" },
+  { num: 49, q: "Identifying relationship is shown by:", opts: ["Rectangle","Double diamond","Circle","Arrow"], ans: "B" },
+  { num: 50, q: "Primary key of weak entity includes:", opts: ["Only discriminator","Only strong key","Strong key + discriminator","Foreign key"], ans: "C" },
+  { num: 51, q: "In E-R diagram, entity set is shown by:", opts: ["Diamond","Rectangle","Ellipse","Line"], ans: "B" },
+  { num: 52, q: "In E-R diagram, relationship set is shown by:", opts: ["Rectangle","Diamond","Ellipse","Line"], ans: "B" },
+  { num: 53, q: "In E-R diagram, attribute is shown by:", opts: ["Rectangle","Diamond","Ellipse","Arrow"], ans: "C" },
+  { num: 54, q: "Derived attribute is shown by:", opts: ["Solid ellipse","Dashed ellipse","Rectangle","Diamond"], ans: "B" },
+  { num: 55, q: "Multivalued attribute is shown by:", opts: ["Solid ellipse","Double ellipse","Rectangle","Diamond"], ans: "B" },
+  { num: 56, q: "Weak entity set is shown by:", opts: ["Single rectangle","Double rectangle","Ellipse","Diamond"], ans: "B" },
+  { num: 57, q: "An attribute whose value is unique for each entity is a:", opts: ["Composite attribute","Key attribute","Derived attribute","Multivalued"], ans: "B" },
+  { num: 58, q: "Specialization is a:", opts: ["Bottom-up design","Top-down design","Flat design","Horizontal design"], ans: "B" },
+  { num: 59, q: "Generalization is a:", opts: ["Top-down design","Bottom-up design","Flat design","Vertical design"], ans: "B" },
+  { num: 60, q: "ISA hierarchy represents:", opts: ["Foreign key","Subclass/superclass","Domain","Schema"], ans: "B" },
+  { num: 61, q: "Aggregation treats a relationship set as:", opts: ["An entity set","An attribute","A key","A domain"], ans: "A" },
+  { num: 62, q: "Overlapping constraints in specialization means:", opts: ["Only one subclass allowed","Entity can belong to multiple subclasses","No subclass allowed","One entity per class"], ans: "B" },
+  { num: 63, q: "Disjoint constraint means an entity belongs to:", opts: ["Multiple subclasses","Only one subclass","No subclass","All subclasses"], ans: "B" },
+  { num: 64, q: "Total specialization means:", opts: ["Some entities may not be in any subclass","Every entity must be in a subclass","No entity in subclass","Optional subclass"], ans: "B" },
+  { num: 65, q: "Partial specialization means:", opts: ["Every entity in a subclass","An entity need not belong to any subclass","All entities overlap","None of the above"], ans: "B" },
+
+  // PART C: DATABASE ARCHITECTURES
+  { section: "Part C — Database Architectures", num: 66, q: "Centralized system runs on:", opts: ["Multiple sites","Single system","WAN","LAN"], ans: "B" },
+  { num: 67, q: "Client-server divides system into:", opts: ["Input/output","Front-end & Back-end","Disk/memory","LAN/WAN"], ans: "B" },
+  { num: 68, q: "Back-end manages:", opts: ["GUI","Forms","Query optimization","Reports"], ans: "C" },
+  { num: 69, q: "ODBC is used with:", opts: ["Java","C language","Python","HTML"], ans: "B" },
+  { num: 70, q: "JDBC is used with:", opts: ["C","Java","SQL only","OS"], ans: "B" },
+  { num: 71, q: "Transaction server is also called:", opts: ["Data server","Query server","File server","Object server"], ans: "B" },
+  { num: 72, q: "Shared memory architecture shares:", opts: ["Disk","Memory","Nothing","Network"], ans: "B" },
+  { num: 73, q: "Shared disk architecture shares:", opts: ["Memory","Disk","Nothing","CPU"], ans: "B" },
+  { num: 74, q: "Shared nothing shares:", opts: ["Memory","Disk","Neither disk nor memory","All"], ans: "C" },
+  { num: 75, q: "Speedup is linear if equal to:", opts: ["1","N","0","2"], ans: "B" },
+  { num: 76, q: "Scaleup is linear if equal to:", opts: ["1","N","0","2"], ans: "A" },
+  { num: 77, q: "Throughput measures:", opts: ["Single task time","Tasks per time","Speed only","Scale"], ans: "B" },
+  { num: 78, q: "Response time measures:", opts: ["Tasks per second","Time to complete one task","Speedup","Scaleup"], ans: "B" },
+  { num: 79, q: "2PC ensures:", opts: ["Speed","Atomicity","Scalability","Caching"], ans: "B" },
+  { num: 80, q: "Homogeneous distributed DB:", opts: ["Same software/schema","Different software","No schema","No network"], ans: "A" },
+  { num: 81, q: "Heterogeneous distributed DB:", opts: ["Same schema","Different software/schema","Single site","No transaction"], ans: "B" },
+  { num: 82, q: "LAN covers:", opts: ["Large area","Small area","Global","International"], ans: "B" },
+  { num: 83, q: "WAN covers:", opts: ["Small building","Large geographical area","Single CPU","One disk"], ans: "B" },
+  { num: 84, q: "In parallel databases, skew refers to:", opts: ["Even data distribution","Uneven data distribution causing bottlenecks","Memory sharing","Network speed"], ans: "B" },
+];
+
+const keys = ["A","B","C","D"];
+let answers = JSON.parse(localStorage.getItem('quiz_answers') || '{}');
+
+function getOptText(opts, key) {
+  return opts[keys.indexOf(key)];
+}
+
+function renderQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  let currentSection = '';
+  let delay = 0;
+
+  questions.forEach((q, i) => {
+    if (q.section && q.section !== currentSection) {
+      currentSection = q.section;
+      const sec = document.createElement('div');
+      sec.className = 'section-title';
+      sec.innerHTML = `${q.section} <span>Q${q.num}${i < questions.length - 1 && questions[i+1] && questions[i+1].section ? '–' + q.num : ''}</span>`;
+      container.appendChild(sec);
+    }
+
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.id = `card-${q.num}`;
+    card.style.animationDelay = (delay * 0.02) + 's';
+    delay++;
+
+    const chosen = answers[q.num];
+    const isCorrect = chosen === q.ans;
+
+    if (chosen) {
+      card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+    }
+
+    const ansText = getOptText(q.opts, q.ans);
+
+    card.innerHTML = `
+      <div class="q-header">
+        <span class="q-num">Q${q.num}</span>
+        <span class="q-text">${q.q}</span>
+      </div>
+      <div class="answer-reveal ${chosen ? 'visible' : ''}" id="ans-${q.num}">
+        <span class="ans-label">Answer</span>
+        <span class="ans-val">${q.ans}</span>
+        <span class="ans-text">— ${ansText}</span>
+      </div>
+      <div class="options" id="opts-${q.num}">
+        ${q.opts.map((opt, j) => {
+          const k = keys[j];
+          let cls = '';
+          if (chosen) {
+            if (k === q.ans) cls = 'correct-answer';
+            else if (k === chosen) cls = 'wrong-chosen';
+            else cls = 'dimmed';
+          }
+          return `<button class="option-btn ${cls}" onclick="checkAnswer(${q.num}, '${k}')" ${chosen ? 'disabled' : ''}>
+            <span class="opt-key">${k}</span>${opt}
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="feedback ${chosen ? (isCorrect ? 'correct-fb' : 'wrong-fb') : ''}" id="fb-${q.num}">
+        ${chosen ? (isCorrect ? '✓ Correct! Well done.' : `✗ Wrong. The correct answer is ${q.ans}: ${ansText}`) : ''}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  updateScore();
+}
+
+function checkAnswer(num, chosen) {
+  const q = questions.find(x => x.num === num);
+  answers[num] = chosen;
+  localStorage.setItem('quiz_answers', JSON.stringify(answers));
+
+  const card = document.getElementById(`card-${num}`);
+  const opts = card.querySelectorAll('.option-btn');
+  const fb = document.getElementById(`fb-${num}`);
+  const ansReveal = document.getElementById(`ans-${num}`);
+  const isCorrect = chosen === q.ans;
+  const ansText = getOptText(q.opts, q.ans);
+
+  // Reveal the answer
+  ansReveal.classList.add('visible');
+
+  opts.forEach((btn, j) => {
+    const k = keys[j];
+    btn.disabled = true;
+    if (k === q.ans) btn.classList.add('correct-answer');
+    else if (k === chosen) btn.classList.add('wrong-chosen');
+    else btn.classList.add('dimmed');
+  });
+
+  fb.textContent = isCorrect ? '✓ Correct! Well done.' : `✗ Wrong. The correct answer is ${q.ans}: ${ansText}`;
+  fb.className = `feedback ${isCorrect ? 'correct-fb' : 'wrong-fb'}`;
+  card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+  // Scroll feedback into view
+  fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  updateScore();
+}
+
+function updateScore() {
+  const total = questions.length;
+  const answered = Object.keys(answers).length;
+  const correct = questions.filter(q => answers[q.num] === q.ans).length;
+  const wrong = answered - correct;
+  const remain = total - answered;
+
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-correct').textContent = correct;
+  document.getElementById('s-wrong').textContent = wrong;
+  document.getElementById('s-remain').textContent = remain;
+
+  const pct = Math.round((answered / total) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+}
+
+function resetQuiz() {
+  if (confirm('Reset all answers?')) {
+    answers = {};
+    localStorage.removeItem('quiz_answers');
+    renderQuiz();
+  }
+}
+
+renderQuiz();
+</script>
+</body>
+</html>
